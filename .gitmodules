@@ -1,0 +1,3 @@
+[submodule "src/third-party/Connect4-Strong-Solver"]
+	path = src/third-party/Connect4-Strong-Solver
+	url = https://github.com/markus7800/Connect4-Strong-Solver
