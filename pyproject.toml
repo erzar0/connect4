@@ -14,4 +14,13 @@ build-backend = "setuptools.build_meta"
 dev = [
     "cython>=3.0",
     "setuptools>=75",
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "unit: pure Python tests, no DB required",
+    "integration: tests that need the WDL solution files",
 ]

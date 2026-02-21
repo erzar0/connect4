@@ -26,7 +26,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import IntEnum
-from typing import Iterator
+from typing import ClassVar, Iterator
+
+import connect4_python
+
+class Colors:
+    @staticmethod
+    def red(text: str) -> str:
+        return "\033[91m" + text + "\033[0m"
+    @staticmethod
+    def yellow(text: str) -> str:
+        return "\033[93m" + text + "\033[0m"
+        
 
 
 class Cell(IntEnum):
@@ -53,9 +64,7 @@ class Board:
     player: int = 0
     mask: int = 0
 
-    # ------------------------------------------------------------------ #
-    # Derived constants (computed lazily via properties)                  #
-    # ------------------------------------------------------------------ #
+    _probe: ClassVar[object] = connect4_python.Connect4Probe()
 
     @property
     def bottom_mask(self) -> int:
@@ -69,10 +78,6 @@ class Board:
     def board_mask(self) -> int:
         """Mask covering all valid cells of the board."""
         return self.bottom_mask * ((1 << self.height) - 1)
-
-    # ------------------------------------------------------------------ #
-    # Board queries                                                       #
-    # ------------------------------------------------------------------ #
 
     @property
     def ply(self) -> int:
@@ -90,15 +95,14 @@ class Board:
         return self.mask ^ self.player
 
     def column_mask(self, col: int) -> int:
-        """Return a mask covering all cells in *col*."""
-        return ((1 << self.height) - 1) << col * (self.height + 1)
+        """Return a mask covering all cells in *col* via the C extension."""
+        return self._probe.get_column_mask(col)
 
     def is_legal(self, col: int) -> bool:
-        """Return True if *col* is a valid, non-full column."""
+        """Return True if *col* is a valid, non-full column via the C extension."""
         if col < 0 or col >= self.width:
             return False
-        top_cell = 1 << ((col + 1) * (self.height + 1) - 2)
-        return not bool(self.mask & top_cell)
+        return self._probe.is_legal(self.player, self.mask, col)
 
     def legal_moves(self) -> list[int]:
         """Return sorted list of legal column indices."""
@@ -116,11 +120,7 @@ class Board:
         """Return True if the previous player (opponent) has won."""
         return self._alignment(self.opponent)
 
-    # ------------------------------------------------------------------ #
-    # Move application                                                    #
-    # ------------------------------------------------------------------ #
-
-    def play(self, col: int) -> "Board":
+    def play(self, col: int) -> Board:
         """
         Apply move in *col* and return the resulting board.
 
@@ -135,8 +135,7 @@ class Board:
 
         move = (self.mask + self.bottom_mask) & self.column_mask(col)
         new_mask = self.mask | move
-        # Swap perspective: new player = old opponent, expressed in new mask
-        new_player = self.mask ^ new_mask  # opponent's pieces (relative to new STM)
+        new_player = self.mask ^ self.player  # = self.opponent (old opponent's pieces)
         return Board(
             width=self.width,
             height=self.height,
@@ -144,35 +143,22 @@ class Board:
             mask=new_mask,
         )
 
-    # ------------------------------------------------------------------ #
-    # Board display                                                       #
-    # ------------------------------------------------------------------ #
 
     def cell_at(self, col: int, row: int) -> Cell:
-        """Return the occupancy of a cell in absolute (non-STM) terms."""
+        """Return the occupancy of a cell in absolute (non-STM) terms.
+
+        Uses ``self.player`` to determine colour
+        directly, which is O(1) and correct regardless of move order.
+        """
         bit = row + (self.height + 1) * col
         if not ((self.mask >> bit) & 1):
             return Cell.EMPTY
-        # Determine which absolute player placed it using ply parity
-        # If total pieces placed is even → RED (player 0) goes 0,2,4,...
-        # We need to know who placed the bit: that's encoded in parity.
-        # Pieces at even ply-parity were placed by RED.
-        # We count pieces BELOW this bit in the column to find the ply.
-        pieces_below = 0
-        for r in range(row):
-            b = r + (self.height + 1) * col
-            if (self.mask >> b) & 1:
-                pieces_below += 1
-        # Total pieces up to and including this cell
-        total_above = bin(self.mask).count("1")
-        # Ply when this piece was placed = total pieces before it was placed
-        # Count all pieces in lower columns + pieces below in this column
-        pieces_before = pieces_below
-        for c in range(col):
-            pieces_before += bin(self.mask & self.column_mask(c)).count("1")
-        if pieces_before % 2 == 0:
-            return Cell.RED
-        return Cell.YELLOW
+             
+        piece_belongs_to_stm = bool((self.player >> bit) & 1)
+        if piece_belongs_to_stm:
+            return Cell.RED if self.side_to_move == 0 else Cell.YELLOW
+        else:
+            return Cell.RED if self.side_to_move == 1 else Cell.YELLOW
 
     def __str__(self) -> str:
         rows: list[str] = []
@@ -183,9 +169,9 @@ class Board:
                 if c == Cell.EMPTY:
                     cells.append("·")
                 elif c == Cell.RED:
-                    cells.append("\033[91m●\033[0m")   # bright red
+                    cells.append(Colors.red("●"))
                 else:
-                    cells.append("\033[93m●\033[0m")   # bright yellow
+                    cells.append(Colors.yellow("●"))
             rows.append(" " + "  ".join(cells))
         col_numbers = "  ".join(str(c) for c in range(self.width))
         rows.append(" " + col_numbers)
@@ -196,10 +182,6 @@ class Board:
             f"Board(width={self.width}, height={self.height}, "
             f"player=0x{self.player:016X}, mask=0x{self.mask:016X}, ply={self.ply})"
         )
-
-    # ------------------------------------------------------------------ #
-    # Internal helpers                                                    #
-    # ------------------------------------------------------------------ #
 
     def _alignment(self, pos: int) -> bool:
         """Return True if bitmask *pos* contains a 4-in-a-row."""

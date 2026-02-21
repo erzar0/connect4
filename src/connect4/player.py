@@ -90,7 +90,7 @@ class AIPlayer(Player):
         self._db = db
 
     def choose_move(self, board: "Board") -> int:
-        ranked = self._db.best_moves(board)
+        ranked = self._db.move_ranking(board)
         if not ranked:
             raise RuntimeError("No legal moves available – game should have ended.")
 

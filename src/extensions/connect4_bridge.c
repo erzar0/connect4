@@ -6,7 +6,6 @@
 #include <assert.h>
 
 // Include the original C files from third-party
-// Note: We need to make sure WIDTH/HEIGHT are defined if we want something other than 7x6.
 #include "third-party/Connect4-Strong-Solver/src/connect4/probe/board.c"
 #include "third-party/Connect4-Strong-Solver/src/connect4/probe/probing.c"
 
@@ -41,7 +40,6 @@ void connect4_cleanup(int width, int height) {
     if (st_sizes) free(st_sizes);
     if (in_memory) free(in_memory);
     
-    // Reset globals to NULL to avoid double free if called again
     mmaps = NULL;
     st_sizes = NULL;
     in_memory = NULL;
