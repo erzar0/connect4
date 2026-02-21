@@ -14,11 +14,9 @@ from __future__ import annotations
 
 import random
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from connect4.board import Board
-    from connect4.probe import ProbeDB, Outcome
+from connect4.board import Board, Colors
+from connect4.probe import ProbeDB, Outcome
 
 
 class Player(ABC):
@@ -26,10 +24,10 @@ class Player(ABC):
 
     def __init__(self, name: str, symbol: str) -> None:
         self.name = name
-        self.symbol = symbol  # single character displayed on the board
+        self.symbol = symbol
 
     @abstractmethod
-    def choose_move(self, board: "Board") -> int:
+    def choose_move(self, board: Board) -> int:
         """
         Return the column index the player wishes to play.
 
@@ -48,18 +46,13 @@ class Player(ABC):
         return f"{type(self).__name__}(name={self.name!r})"
 
 
-# ------------------------------------------------------------------ #
-# Concrete players                                                    #
-# ------------------------------------------------------------------ #
-
-
 class HumanPlayer(Player):
     """Reads a column number from stdin with validation and re-prompting."""
 
     def __init__(self, name: str = "Human", symbol: str = "●") -> None:
         super().__init__(name, symbol)
 
-    def choose_move(self, board: "Board") -> int:
+    def choose_move(self, board: Board) -> int:
         legal = board.legal_moves()
         while True:
             raw = input(f"  {self.name} – enter column (0-{board.width - 1}): ").strip()
@@ -82,14 +75,14 @@ class AIPlayer(Player):
 
     def __init__(
         self,
-        db: "ProbeDB",
+        db: ProbeDB,
         name: str = "AI",
         symbol: str = "●",
     ) -> None:
         super().__init__(name, symbol)
         self._db = db
 
-    def choose_move(self, board: "Board") -> int:
+    def choose_move(self, board: Board) -> int:
         ranked = self._db.move_ranking(board)
         if not ranked:
             raise RuntimeError("No legal moves available – game should have ended.")
@@ -105,11 +98,11 @@ class AIPlayer(Player):
 
     def _print_analysis(
         self,
-        ranked: list[tuple[int, "Outcome"]],
+        ranked: list[tuple[int, Outcome]],
         chosen: int,
     ) -> None:
         labels = " ".join(
-            f"\033[1m{col}:{outcome.name[0]}\033[0m" if col == chosen else f"{col}:{outcome.name[0]}"
+            f"{Colors.red(col)}:{outcome.name[0]}" if col == chosen else f"{col}:{outcome.name[0]}"
             for col, outcome in sorted(ranked)
         )
         print(f"  {self.name} analysis → {labels}  (playing {chosen})")
@@ -127,6 +120,6 @@ class RandomPlayer(Player):
         super().__init__(name, symbol)
         self._rng = random.Random(seed)
 
-    def choose_move(self, board: "Board") -> int:
+    def choose_move(self, board: Board) -> int:
         legal = board.legal_moves()
         return self._rng.choice(legal)

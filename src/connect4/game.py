@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Sequence
 
-from connect4.board import Board, Cell
+from connect4.board import Board, Cell, Colors
 from connect4.player import Player
 
 
@@ -43,6 +43,9 @@ class GameResult:
             return f"Draw after {moves} moves ({names})"
         assert self.winner is not None
         return f"{self.winner.name} wins after {moves} moves!"
+
+    def __str__(self) -> str:
+        return self.summary(self._players)
 
 
 class Game:
@@ -78,10 +81,6 @@ class Game:
         self._height = height
         self._verbose = verbose
 
-    # ------------------------------------------------------------------ #
-    # Public API                                                          #
-    # ------------------------------------------------------------------ #
-
     def play(self) -> GameResult:
         """
         Run the full game and return :class:`GameResult`.
@@ -103,24 +102,19 @@ class Game:
 
             if self._verbose:
                 print()
-                self._print_board(board)
+                print(board)
                 print(f"\n  Turn {board.ply + 1}  ·  {active.name}'s move")
 
             col = active.choose_move(board)
             board = board.play(col)
             move_log.append(col)
 
-        # ── terminal state reached ──────────────────────────────────── #
         if self._verbose:
             print()
-            self._print_board(board)
+            print(board)
             print()
 
         return self._build_result(board, move_log)
-
-    # ------------------------------------------------------------------ #
-    # Internal helpers                                                    #
-    # ------------------------------------------------------------------ #
 
     def _build_result(self, board: Board, move_log: list[int]) -> GameResult:
         if board.is_draw():
@@ -131,7 +125,6 @@ class Game:
                 move_log=tuple(move_log),
                 final_board=board,
             )
-        # The *previous* player (opponent of STM) formed the winning alignment
         winner_index = 1 - board.side_to_move
         loser_index = board.side_to_move
         return GameResult(
@@ -147,7 +140,7 @@ class Game:
         sep = "─" * 36
         print(f"\n{sep}")
         print(f"  Connect4  {self._width}×{self._height}")
-        print(f"  \033[91m{p1.name}\033[0m (RED)  vs  \033[93m{p2.name}\033[0m (YELLOW)")
+        print(f"  {Colors.red(p1.name)} vs {Colors.yellow(p2.name)}")
         print(sep)
 
     @staticmethod
