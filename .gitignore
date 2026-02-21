@@ -1,0 +1,31 @@
+# ── Python ──────────────────────────────────────────────────────────────────
+__pycache__
+*.py[cod]
+*$py.class
+*.pyo
+build
+dist
+wheels
+*.egg-info
+MANIFEST
+
+# ── uv / virtualenv ─────────────────────────────────────────────────────────
+.venv
+
+# ── Cython: generated C transpilation ────────────────────────────────────────
+# The .pyx → .c file is auto-generated; it is never committed.
+*_python.c
+
+# ── Compiled extension modules ───────────────────────────────────────────────
+*.so
+*.pyd
+
+# ── editor / OS noise ───────────────────────────────────────────────────────
+.idea
+.vscode
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+assets/*

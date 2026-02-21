@@ -1,0 +1,17 @@
+[project]
+name = "connect4"
+version = "0.1.0"
+description = "Connect4 with perfect-play AI backed by a WDL probe database"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["setuptools>=75", "cython>=3.0"]
+build-backend = "setuptools.build_meta"
+
+[dependency-groups]
+dev = [
+    "cython>=3.0",
+    "setuptools>=75",
+]
