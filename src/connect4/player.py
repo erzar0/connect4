@@ -102,7 +102,7 @@ class AIPlayer(Player):
         chosen: int,
     ) -> None:
         labels = " ".join(
-            f"{Colors.red(col)}:{outcome.name[0]}" if col == chosen else f"{col}:{outcome.name[0]}"
+            f"{Colors.green(col)}{Colors.green(":")}{Colors.green(outcome.name[0])}" if col == chosen else f"{col}:{outcome.name[0]}"
             for col, outcome in sorted(ranked)
         )
         print(f"  {self.name} analysis → {labels}  (playing {chosen})")

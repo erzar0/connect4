@@ -31,20 +31,18 @@ from typing import ClassVar, Callable, Iterator
 import connect4_python
 
 class Colors:
-    def str_wrapper(fun: Callable[[str], str]) -> Callable[[object], str]:
-        def wrapper(text: object) -> str:
-            return fun(str(text))
-        return wrapper
 
     @staticmethod
-    @str_wrapper
     def red(obj: object) -> str:
-        return f"\033[91m{obj}\033[0m"
+        return f"\033[91m{str(obj)}\033[0m"
 
     @staticmethod
-    @str_wrapper
     def yellow(obj: object) -> str:
-        return f"\033[93m{obj}\033[0m"
+        return f"\033[93m{str(obj)}\033[0m"
+
+    @staticmethod
+    def green(obj: object) -> str:
+        return f"\033[92m{str(obj)}\033[0m"
         
 
 
