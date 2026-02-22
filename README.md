@@ -106,6 +106,8 @@ src/
 │   ├── connect4_python.pyx   # Cython interface
 │   ├── connect4_bridge.c     # C bridge to the strong solver
 │   └── connect4_bridge.h
+├── third-party/
+│   └── Connect4-Strong-Solver/  # Connect4-Strong-Solver source code (git submodule)
 ├── setup_connect4.py  # Build script for the Cython extension
 └── connect4_main.py   # Entry point
 
@@ -118,16 +120,3 @@ tests/
 assets/
 └── solution/          # WDL .bin files (gitignored, not included)
 ```
-
----
-
-## Rebuilding after `git clean`
-
-If you accidentally remove generated files:
-
-```bash
-uv sync --dev                                              # restore .venv
-cd src && uv run python setup_connect4.py build_ext --inplace && cd ..  # rebuild .so
-```
-
-The WDL solution files in `assets/` must be restored manually from a backup — they are not committed to the repository.

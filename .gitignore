@@ -29,3 +29,4 @@ MANIFEST
 .DS_Store
 Thumbs.db
 assets/*
+.pytest_cache
