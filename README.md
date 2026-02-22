@@ -120,3 +120,9 @@ tests/
 assets/
 └── solution/          # WDL .bin files (gitignored, not included)
 ```
+
+## Remove build artifacts
+
+```bash
+git clean -fdx -e assets
+```

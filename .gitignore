@@ -30,3 +30,4 @@ MANIFEST
 Thumbs.db
 assets/*
 .pytest_cache
+*.zip
